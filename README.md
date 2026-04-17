@@ -63,5 +63,3 @@ Ripple is a cinematic, minimalist social platform designed for fluid interaction
 The application features a responsive layout that automatically adjusts to mobile viewports (< 600px), providing a bottom navigation bar and optimized feed layout.
 
 ---
-
-*Built with ❤️ by Antigravity*
