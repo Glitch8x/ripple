@@ -953,4 +953,10 @@ async function decrementCount(table, column, id, idColumn = 'id') {
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────
-app.listen(PORT, () => console.log(`\n🌊 Ripple [Supabase] → http://localhost:${PORT}\n`));
+// Only start the listener if we're not running as a Vercel serverless function
+if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+  app.listen(PORT, () => console.log(`\n🌊 Ripple [Supabase] → http://localhost:${PORT}\n`));
+}
+
+// Export for Vercel
+module.exports = app;
