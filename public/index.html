@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ripple | The Fluid Social Network</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Supabase JS (for Auth + Realtime) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="js/app.js?v=supabase_1"></script>
+</head>
+<body>
+    <!-- Auth View -->
+    <div id="auth-view" class="auth-overlay" style="display: none;">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <i class="fa-solid fa-water"></i>
+                <h2>Ripple</h2>
+            </div>
+            <div id="login-form">
+                <h1 style="margin-bottom: 24px; text-align: center;">Welcome back</h1>
+                <form id="login-form" onsubmit="event.preventDefault(); handleLogin()">
+                    <input type="email" placeholder="Email" id="login-email" class="auth-input" autocomplete="email">
+                    <input type="password" placeholder="Password" id="login-password" class="auth-input" autocomplete="current-password">
+                    <button type="submit" class="btn-create btn-auth">Log in</button>
+                    
+                    <div class="auth-divider">
+                        <span>or continue with</span>
+                    </div>
+                    
+                    <button type="button" id="google-login-btn" onclick="handleGoogleLogin()" class="btn-google-auth">
+                        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="20" style="margin-right:10px;">
+                        Continue with Google
+                    </button>
+                </form>
+                <p style="margin-top: 24px; text-align: center; color: var(--text-muted);">
+                    Don't have an account? <span onclick="showSignup()" style="color: var(--primary); cursor: pointer; font-weight: 600;">Sign up</span>
+                </p>
+            </div>
+            <div id="signup-form" style="display: none;">
+                <h1 style="margin-bottom: 24px; text-align: center;">Create account</h1>
+                
+                <!-- Google signup option -->
+                <button type="button" id="google-signup-btn" onclick="handleGoogleLogin()" class="btn-google-auth" style="margin-bottom: 20px;">
+                    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="20" style="margin-right:10px;">
+                    Sign up with Google
+                </button>
+
+                <div class="auth-divider"><span>or fill in details</span></div>
+
+                <input type="text" id="signup-name" placeholder="Full Name" class="auth-input" autocomplete="name">
+                <input type="text" id="signup-handle" placeholder="Handle (e.g. johndoe)" class="auth-input" autocomplete="off">
+                <input type="email" id="signup-email" placeholder="Email" class="auth-input" autocomplete="email">
+                <input type="password" id="signup-password" placeholder="Password (min 6 chars)" class="auth-input" autocomplete="new-password">
+                <button class="btn-create btn-auth" onclick="handleSignup()">Sign up</button>
+                <p style="margin-top: 24px; text-align: center; color: var(--text-muted);">
+                    Already have an account? <span onclick="showLoginForm()" style="color: var(--primary); cursor: pointer; font-weight: 600;">Log in</span>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="main-app" class="app-container" style="display: none;">
+        <!-- Left Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fa-solid fa-water"></i>
+                <span class="logo-text">Ripple</span>
+            </div>
+            <ul class="nav-links">
+                <li class="nav-item" id="nav-home">
+                    <i class="fa-solid fa-house"></i> Home
+                </li>
+                <li class="nav-item" id="nav-explore">
+                    <i class="fa-solid fa-hashtag"></i> Explore
+                </li>
+                <li class="nav-item" id="nav-notifications">
+                    <i class="fa-solid fa-bell"></i> Notifications
+                </li>
+                <li class="nav-item" id="nav-messages">
+                    <i class="fa-solid fa-envelope"></i> Messages
+                </li>
+                <li class="nav-item" id="nav-bookmarks" onclick="loadBookmarks()">
+                    <i class="fa-solid fa-bookmark"></i> Bookmarks
+                </li>
+                <li class="nav-item" id="nav-profile">
+                    <i class="fa-solid fa-user"></i> Profile
+                </li>
+            </ul>
+            <button class="btn-create" onclick="openComposer()" style="width: 100%; margin: 20px 0;">Ripple</button>
+            <div class="user-sidebar-card" id="sidebar-user-card" onclick="showProfile(currentUser?.handle)">
+                <div style="display: flex; align-items: center; gap: 12px; flex: 1;">
+                    <img src="" class="avatar" id="currentUserAvatar" style="width: 40px; height: 40px; border: 2px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                    <div class="user-info-mini">
+                        <div id="currentUserUsername" style="font-weight: 700; color: var(--text-main); font-size: 15px;">User</div>
+                        <div id="currentUserHandle" class="post-handle" style="font-size: 13px;">@handle</div>
+                    </div>
+                </div>
+                <i class="fa-solid fa-right-from-bracket" onclick="handleLogout()" style="cursor: pointer; padding: 10px; color: #ff6b6b; font-size: 18px;" title="Logout"></i>
+            </div>
+        </aside>
+
+        <!-- Main Feed Area -->
+        <main class="main-content" style="padding-top: 0;">
+            <div id="view-router">
+                <!-- Home View -->
+                <div id="home-view" style="display: none;">
+                    <header class="header">
+                        <div class="header-content">
+                            <h1>Home</h1>
+                            <div class="search-bar">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" placeholder="Search Ripple" onkeyup="handleSearch(event)">
+                            </div>
+                        </div>
+                    </header>
+                    <!-- Feed Tabs -->
+                    <div class="feed-tabs">
+                        <div class="feed-tab active" id="tab-for-you" onclick="loadHome('all')">For You</div>
+                        <div class="feed-tab" id="tab-following" onclick="loadHome('following')">Following</div>
+                        <div class="feed-tab" id="tab-bookmarks" onclick="loadBookmarks()"><i class="fa-solid fa-bookmark" style="font-size:13px;"></i> Bookmarks</div>
+                    </div>
+                    <div class="composer-spacer" style="height: 12px; border-bottom: 1px solid var(--border);"></div>
+                    <!-- Target for feed -->
+                    <div id="post-feed"></div>
+                </div>
+
+                <!-- Profile View -->
+                <div id="profile-view" style="display: none;">
+                    <div id="profile-content">
+                        <!-- Profile data injected here -->
+                    </div>
+                </div>
+
+                <!-- Explore View -->
+                <div id="explore-view" style="display: none;">
+                    <header class="header">
+                        <div class="header-content">
+                            <h1>Explore</h1>
+                            <div class="search-bar">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" placeholder="Search Hashtags or People" onkeyup="handleSearch(event)">
+                            </div>
+                        </div>
+                    </header>
+                    <div id="explore-content">
+                        <!-- Explore content injected here -->
+                    </div>
+                </div>
+
+                <!-- Detail View -->
+                <div id="detail-view" style="display: none;">
+                    <header class="header">
+                        <i class="fa-solid fa-arrow-left" onclick="showLastView()" style="cursor: pointer; margin-right: 20px;"></i>
+                        <h2 style="margin: 0;">Ripple</h2>
+                    </header>
+                    <div id="detail-content">
+                        <!-- Post detail and replies will be injected here -->
+                    </div>
+                </div>
+
+                <!-- Notifications View -->
+                <div id="notifications-view" style="display: none;">
+                    <header class="header">
+                        <div class="header-content">
+                            <h1>Notifications</h1>
+                        </div>
+                    </header>
+                    <div id="notifications-list">
+                        <!-- Notifications will be injected here -->
+                    </div>
+                </div>
+
+                <!-- Search View -->
+                <div id="search-view" style="display: none;">
+                    <header class="header">
+                        <div class="header-content" style="gap: 15px;">
+                            <i class="fa-solid fa-arrow-left" onclick="showLastView()" style="cursor: pointer;"></i>
+                            <h1 id="search-title">Search</h1>
+                        </div>
+                    </header>
+                    <div class="tabs" style="border-bottom: 1px solid var(--border);">
+                        <div class="feed-tab active" id="search-tab-all" onclick="loadSearch(currentSearchQuery, 'all')">All</div>
+                        <div class="feed-tab" id="search-tab-people" onclick="loadSearch(currentSearchQuery, 'people')">People</div>
+                        <div class="feed-tab" id="search-tab-posts" onclick="loadSearch(currentSearchQuery, 'posts')">Posts</div>
+                    </div>
+                    <div id="search-results">
+                        <div id="search-people-results"></div>
+                        <div id="search-posts-results"></div>
+                    </div>
+                </div>
+
+                <!-- Messages View -->
+                <div id="messages-view" class="messages-view-container" style="display: none;">
+                    <div class="messages-layout" style="display: flex; height: calc(100vh - 53px);">
+                        <div class="conversations-sidebar" style="width: 350px; border-right: 1px solid var(--border); overflow-y: auto;">
+                            <header style="padding: 20px; border-bottom: 1px solid var(--border); font-weight: 800; font-size: 20px;">Messages</header>
+                            <div id="conversations-list"></div>
+                        </div>
+                        <div class="chat-area" style="flex: 1; display: flex; flex-direction: column;">
+                            <div id="chat-welcome" class="empty-state" style="height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                                <h1 style="font-size: 32px; font-weight: 800; margin-bottom: 8px;">Select a message</h1>
+                                <p style="color: var(--text-muted);">Choose from your existing conversations, or start a new one.</p>
+                            </div>
+                            <div id="active-chat" style="display: none; height: 100%; flex-direction: column;">
+                                <header class="chat-header" style="padding: 10px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 15px;">
+                                    <img src="" id="chat-user-avatar" class="avatar" style="width: 32px; height: 32px;">
+                                    <div>
+                                        <div id="chat-user-name" style="font-weight: 700;">Name</div>
+                                        <div id="chat-user-handle" class="post-handle" style="font-size: 13px;">@handle</div>
+                                    </div>
+                                </header>
+                                <div id="chat-messages" style="flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px;"></div>
+                                <div class="chat-input-area" style="padding: 20px; border-top: 1px solid var(--border);">
+                                    <div class="chat-input-wrapper" style="display: flex; align-items: center; background: var(--border); border-radius: 20px; padding: 5px 15px; gap: 10px;">
+                                        <input type="text" placeholder="Start a new message" id="message-input" style="flex: 1; background: transparent; border: none; padding: 8px; color: var(--text-main);">
+                                        <i class="fa-solid fa-paper-plane" id="send-msg-btn" style="color: var(--primary); cursor: pointer;"></i>
+                                    </div>
+                                </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Sidebar Widgets -->
+        <aside class="widgets">
+            <div class="widget-card">
+                <h2 class="widget-title">Trending Now</h2>
+                <div id="trending-list"></div>
+            </div>
+            <div class="widget-card">
+                <h2 class="widget-title">Suggested for You</h2>
+                <div id="suggestions-list"></div>
+            </div>
+        </aside>
+    </div>
+
+
+    <!-- Composer Modal -->
+    <div id="composer-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content composer-modal-content">
+            <div class="modal-header">
+                <button class="btn-close" onclick="closeComposer()"><i class="fa-solid fa-xmark"></i></button>
+                <button class="btn-ripple" id="modal-submit-btn" onclick="submitPost()">Ripple</button>
+            </div>
+            <div class="composer">
+                <img src="" class="avatar" id="modal-currentUserAvatar">
+                <div class="composer-input">
+                    <textarea placeholder="What's happening?" class="composer-textarea" id="post-input"></textarea>
+                    <div id="post-image-preview" style="display: none; margin-top: 10px;">
+                        <img id="preview-img" style="max-width: 100%; border-radius: 12px;">
+                    </div>
+                    <div class="composer-actions">
+                        <div class="composer-icons">
+                            <label for="post-image-input" style="cursor: pointer;">
+                                <i class="fa-regular fa-image"></i>
+                            </label>
+                            <input type="file" id="post-image-input" style="display: none;" accept="image/*" onchange="previewImage(this)">
+                            <i class="fa-regular fa-face-smile"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div id="edit-profile-modal" class="modal-overlay" style="display: none;">
+        <div class="auth-card" style="max-width: 500px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                <h2 style="font-size: 20px; font-weight: 800;">Edit Profile</h2>
+                <i class="fa-solid fa-xmark" onclick="closeEditProfile()" style="cursor: pointer; font-size: 20px;"></i>
+            </div>
+            <form id="edit-profile-form">
+                <div style="margin-bottom: 16px;">
+                    <label style="display: block; font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">Name</label>
+                    <input type="text" id="edit-name" class="auth-input">
+                </div>
+                <div style="margin-bottom: 16px;">
+                    <label style="display: block; font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">Bio</label>
+                    <textarea id="edit-bio" class="auth-input" style="height: 80px; resize: none;"></textarea>
+                </div>
+                <div style="display: flex; gap: 16px; margin-bottom: 16px;">
+                    <div style="flex: 1;">
+                        <label style="display: block; font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">Location</label>
+                        <input type="text" id="edit-location" class="auth-input" placeholder="e.g. Lagos, Nigeria">
+                    </div>
+                    <div style="flex: 1;">
+                        <label style="display: block; font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">Website</label>
+                        <input type="text" id="edit-website" class="auth-input" placeholder="https://ripple.com">
+                    </div>
+                </div>
+                <div style="margin-bottom: 16px;">
+                    <label style="display: block; font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">Avatar</label>
+                    <input type="file" id="edit-avatar" accept="image/*" onchange="previewEditImage(this, 'edit-avatar-preview')">
+                    <div id="edit-avatar-preview" style="margin-top: 10px; display: none;">
+                        <img id="avatar-preview-img" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border);">
+                    </div>
+                </div>
+                <div style="margin-bottom: 24px;">
+                    <label style="display: block; font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">Banner</label>
+                    <input type="file" id="edit-banner" accept="image/*" onchange="previewEditImage(this, 'edit-banner-preview')">
+                    <div id="edit-banner-preview" style="margin-top: 10px; display: none;">
+                        <img id="banner-preview-img" style="width: 100%; height: 100px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border);">
+                    </div>
+                </div>
+                <button type="button" onclick="saveProfileChanges()" class="btn-create btn-auth">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Mobile Specific Components -->
+    <nav class="mobile-bottom-nav">
+        <div class="mobile-nav-item active" onclick="loadHome()">
+            <i class="fa-solid fa-house"></i>
+        </div>
+        <div class="mobile-nav-item" onclick="loadExplore()">
+            <i class="fa-solid fa-hashtag"></i>
+        </div>
+        <div class="mobile-nav-item" onclick="loadNotifications()">
+            <i class="fa-solid fa-bell"></i>
+        </div>
+        <div class="mobile-nav-item" onclick="loadMessages()">
+            <i class="fa-solid fa-envelope"></i>
+        </div>
+        <div class="mobile-nav-item" onclick="showProfile(currentUser?.handle)">
+            <img src="" class="avatar mini-avatar" id="mobile-nav-avatar" style="width: 28px; height: 28px; border: 1px solid var(--border);">
+        </div>
+    </nav>
+
+    <button class="mobile-fab" onclick="openComposer()">
+        <i class="fa-solid fa-plus"></i>
+    </button>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

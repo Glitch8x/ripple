@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  Int            @id @default(autoincrement())
+  username            String
+  handle              String         @unique
+  email               String         @unique
+  password_hash       String?
+  google_id           String?        @unique
+  bio                 String?        @default("Catching ripples in the stream of modern tech.")
+  avatar_url          String?        @default("https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400")
+  banner_url          String?        @default("https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200")
+  location            String?        @default("")
+  website             String?        @default("")
+  is_verified         Boolean        @default(false)
+  followers_count     Int            @default(0)
+  following_count     Int            @default(0)
+  created_at          DateTime       @default(now())
+  actions             Action[]
+  bookmarks           Bookmark[]
+  followers           Follow[]       @relation("following")
+  following           Follow[]       @relation("follower")
+  received_messages   Message[]      @relation("receiver")
+  sent_messages       Message[]      @relation("sender")
+  acted_notifications Notification[] @relation("actor")
+  notifications       Notification[] @relation("user")
+  ripples             Ripple[]
+}
+
+model Ripple {
+  id             Int             @id @default(autoincrement())
+  user_id        Int
+  content        String
+  image_url      String?
+  parent_id      Int?
+  likes_count    Int             @default(0)
+  comments_count Int             @default(0)
+  reposts_count  Int             @default(0)
+  is_featured    Boolean         @default(false)
+  created_at     DateTime        @default(now())
+  actions        Action[]
+  bookmarks      Bookmark[]
+  notifications  Notification[]
+  parent         Ripple?         @relation("replies", fields: [parent_id], references: [id])
+  replies        Ripple[]        @relation("replies")
+  user           User            @relation(fields: [user_id], references: [id])
+  hashtags       RippleHashtag[]
+}
+
+model Follow {
+  follower_id  Int
+  following_id Int
+  created_at   DateTime @default(now())
+  following    User     @relation("following", fields: [following_id], references: [id])
+  follower     User     @relation("follower", fields: [follower_id], references: [id])
+
+  @@id([follower_id, following_id])
+}
+
+model Action {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  ripple_id  Int
+  type       String
+  created_at DateTime @default(now())
+  ripple     Ripple   @relation(fields: [ripple_id], references: [id])
+  user       User     @relation(fields: [user_id], references: [id])
+
+  @@unique([user_id, ripple_id, type])
+}
+
+model Bookmark {
+  user_id    Int
+  ripple_id  Int
+  created_at DateTime @default(now())
+  ripple     Ripple   @relation(fields: [ripple_id], references: [id])
+  user       User     @relation(fields: [user_id], references: [id])
+
+  @@id([user_id, ripple_id])
+}
+
+model Hashtag {
+  id           Int             @id @default(autoincrement())
+  tag          String          @unique
+  count        Int             @default(1)
+  last_updated DateTime        @default(now())
+  ripples      RippleHashtag[]
+}
+
+model RippleHashtag {
+  ripple_id  Int
+  hashtag_id Int
+  hashtag    Hashtag @relation(fields: [hashtag_id], references: [id], onDelete: Cascade)
+  ripple     Ripple  @relation(fields: [ripple_id], references: [id], onDelete: Cascade)
+
+  @@id([ripple_id, hashtag_id])
+}
+
+model Message {
+  id          Int      @id @default(autoincrement())
+  sender_id   Int
+  receiver_id Int
+  content     String
+  is_read     Boolean  @default(false)
+  created_at  DateTime @default(now())
+  receiver    User     @relation("receiver", fields: [receiver_id], references: [id])
+  sender      User     @relation("sender", fields: [sender_id], references: [id])
+}
+
+model Notification {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  actor_id   Int
+  type       String
+  ripple_id  Int?
+  is_read    Boolean  @default(false)
+  created_at DateTime @default(now())
+  ripple     Ripple?  @relation(fields: [ripple_id], references: [id])
+  actor      User     @relation("actor", fields: [actor_id], references: [id])
+  user       User     @relation("user", fields: [user_id], references: [id])
+}

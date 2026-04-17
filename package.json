@@ -1,0 +1,25 @@
+{
+  "name": "ripple",
+  "version": "2.0.0",
+  "description": "Ripple social platform — powered by Supabase",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev":   "node --watch server/server.js",
+    "test":  "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.4",
+    "bcryptjs":   "^3.0.3",
+    "cloudinary": "^2.9.0",
+    "cors":       "^2.8.6",
+    "dotenv":     "^17.4.2",
+    "express":    "^4.21.2",
+    "morgan":     "^1.10.1",
+    "multer":     "^2.1.1"
+  },
+  "devDependencies": {}
+}
